@@ -86,7 +86,16 @@ async function apply($: EngineInterface, id: string): Promise<string> {
   try {
     set = await $.theme.set(look.theme)
   } catch (error) {
-    return `${look.label} was not applied: ${error instanceof Error ? error.message : String(error)}`
+    // A build that does not take `style` throws on it: set the look again without it.
+    if (look.theme.style === undefined) {
+      return `${look.label} was not applied: ${error instanceof Error ? error.message : String(error)}`
+    }
+    try {
+      const { style: _style, ...plain } = look.theme
+      set = await $.theme.set(plain)
+    } catch (retry) {
+      return `${look.label} was not applied: ${retry instanceof Error ? retry.message : String(retry)}`
+    }
   }
   applied = id
 

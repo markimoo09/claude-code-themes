@@ -9,7 +9,7 @@
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { CSS_LIMIT, SCENE_BUDGET, T3_DIR, backdropCss, loadLooks, t3SceneOf } from './lib.mjs'
+import { CSS_LIMIT, EXTRA_CSS, PLAIN, SCENE_BUDGET, T3_COLORS, T3_DIR, backdropCss, loadLooks, t3SceneOf } from './lib.mjs'
 
 const here = T3_DIR
 const { LOOKS, DEFAULT_LOOK } = await loadLooks()
@@ -127,7 +127,7 @@ function toT3(look) {
     terminalScrollbarHover: muted,
   }
 
-  return { version: 1, id: look.id, name: look.label, appearance, colors }
+  return { version: 1, id: look.id, name: look.label, appearance, colors: { ...colors, ...T3_COLORS[look.id] } }
 }
 
 const out = join(here, 'themes')
@@ -139,6 +139,12 @@ const order = []
 const notes = []
 for (const look of LOOKS) {
   const theme = toT3(look)
+  if (PLAIN.has(look.id)) {
+    if (EXTRA_CSS[look.id]) theme.css = EXTRA_CSS[look.id]
+    writeFileSync(join(out, `${look.id}.json`), `${JSON.stringify(theme, null, 2)}\n`)
+    order.push({ id: look.id, label: look.label, description: look.description, appearance: theme.appearance, backdrop: false })
+    continue
+  }
   let scene
   try {
     scene = await t3SceneOf(look)

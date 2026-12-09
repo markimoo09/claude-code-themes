@@ -56,6 +56,13 @@
       "description": "Pixel-art Christmas eve: a lit tree with presents in the snow, a glowing log cabin and a snowman under a full moon",
       "appearance": "dark",
       "backdrop": true
+    },
+    {
+      "id": "wasteland-terminal",
+      "label": "Wasteland terminal",
+      "description": "A plain green wrist-computer screen: a supply list, a radio with its wave, HP and AP bars, scanlines",
+      "appearance": "dark",
+      "backdrop": false
     }
   ]
 }

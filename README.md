@@ -32,6 +32,7 @@ Keep each scene SVG under 131,072 characters. For low CPU use, avoid blur filter
 | 6 | `kyoto-sunset` | Dark. Pixel-art Kyoto at sunset: a towering five-storey pagoda, its tiled eaves, brackets, railings and bronze spire lit by a low sun, on a stone terrace with steps and lanterns; stone steps up a wall to a vermilion torii under big red maples, with rocks and pines; ridgelines fading into haze over a forested valley, clouds lit from below, drifting leaves and birds crossing. |
 | 7 | `kyoto-sakura` | Light. Pixel-art Kyoto in spring on a clear day: a vermilion three-storey pagoda with white plaster, gold accents, dark upturned eaves and a tall spire among spring-green trees and cherries; cherry branches dense with pale pink blossom arching in from the top and up the left side over a temple roof and a wooden railing; a forested hill, soft white clouds and drifting petals. |
 | 8 | `christmas-eve` | Dark and warm. Pixel-art Christmas eve on a snowy night: a tall fir heavy with snow, wrapped in gold garland and twinkling bulbs, hung with baubles, a glowing star on top and presents at its foot; a log cabin under a thick roof of snow with icicles, firelit windows, a wreath on the door and smoke from its chimney, a snowman in a striped scarf in front; a full moon, a sleigh crossing the sky now and then, snowy hills, pines and a village of lit windows, falling snow, holly and a strand of big bulbs in the top corners. |
+| 9 | `wasteland-terminal` | Dark. A plain green wrist-computer screen in the Fallout 4 spirit, on a dark CRT with scanlines: a GEAR panel with a supply list, one row selected as a filled green bar, and stat boxes; a RADIO panel with a station list and a moving wave on a ticked grid; HP, level, AP and rads bars below. Messages are in mono type. In T3 Code it has no scene: a plain dark chat area. |
 
 ### Cosmos
 
@@ -65,15 +66,29 @@ Keep each scene SVG under 131,072 characters. For low CPU use, avoid blur filter
 
 ![Christmas eve](preview-christmas-eve.png)
 
+### Wasteland terminal
+
+![Wasteland terminal](preview-wasteland-terminal.png)
+
 ## T3 Code
 
 `t3/` turns each look into a T3 Code theme: its colors, and its moving scene behind the chat with a frosted panel behind the chat column so text stays readable.
 
 - `node t3/build.mjs` writes `t3/themes/<id>.json` from `LOOKS`.
 - T3 caps a theme's CSS at 50,000 characters and centers the chat in a column, so each scene has a T3 version in `t3/scenes/<id>.mjs`. It takes the original scene's SVG, makes it smaller, and moves the main subjects into the margins beside the column. A new look with no T3 version gets colors only if its scene is too big. `t3/lib.mjs` describes the layout.
+- Looks in `PLAIN` in `t3/lib.mjs` get no scene in T3, by request: only their colors and extra CSS, on a plain chat area. Wasteland terminal is one.
 - `node t3/preview.mjs <id>` checks the size and renders stills: the original, the T3 scene, and the T3 layout at full width and with the sidebar open.
 - `node t3/look.mjs [name | number | next | off]` works like `/custom-theme`. It sets the pick as T3's environment theme (`t3 theme set`), so every T3 window switches, and new windows start with it. `off` sets T3 Chat, T3's own theme. Each switch rebuilds the files first.
 - `/t3-theme` (the skill in `~/.claude/skills/t3-theme`) runs it from a chat, and also sets T3's light or dark mode to match the look.
+- `EXTRA_CSS` in `t3/lib.mjs` adds rules for one look beyond its colors: Wasteland terminal uses it for mono type in the whole workspace, a green block cursor where you type, and green text in the message box. `T3_COLORS` there replaces single T3 colors for one look, such as Wasteland terminal's light-green sidebar titles and the faint green row of the open chat. T3's built-in terminal takes the look's colors, so it shows green on black too.
+
+## Claude Code terminal
+
+The terminal draws no looks, but it takes color themes. `themes/` holds one per look that has a terminal version, in Claude Code's theme format (`name`, `base`, `overrides`). With the plugin installed, run `/theme` and pick it from the list.
+
+- `themes/wasteland-terminal.json`: pale phosphor text with green accents, amber for permission prompts and warnings, red for errors, dark green and dark red diff rows.
+
+The terminal app's own background shows behind the text, so set that to black (or near black, such as `#050706`) for the full effect.
 
 ## Install
 

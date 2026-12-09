@@ -29,6 +29,41 @@ export const PANEL_TINT = { 'neon-tokyo': 0.14, 'marina-bay': 0.14, 'kyoto-sakur
 export const PANEL_BLUR = { 'marina-bay': 1.5, 'kyoto-sakura': 2 }
 export const PANEL_FADE = '7rem'
 
+// Per-look rules added after the backdrop, for type the colors alone can't give.
+const MONO = 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace'
+export const EXTRA_CSS = {
+  // A terminal: mono type everywhere in the workspace, and a green block cursor where you type
+  // (caret-shape, Chromium 134 and later; T3 ships a newer one). The message box gets mono type
+  // of its own: in a proportional font the block is only about 4px wide while the box is
+  // empty and 9px once there is text, in mono it is one character wide either way.
+  'wasteland-terminal': [
+    `[data-workspace-area]{font-family:${MONO} !important}`,
+    `textarea,input,[contenteditable="true"]{caret-shape:block;caret-color:#1aff80}`,
+    `.composer-tiptap{font-family:${MONO} !important;color:#1aff80}`,
+    // Sidebar titles switch to the chat's text color on hover and on the open chat; keep them
+    // green there, brighter on the open chat, which also gets a thin phosphor bar at its left.
+    `[data-slot="sidebar"]{--contrast-foreground:#a6f5c6}`,
+    `[data-slot="sidebar"] .bg-sidebar-row-active{--contrast-foreground:#7dffb5;box-shadow:inset 2px 0 0 #1aff80}`,
+  ].join('\n'),
+}
+
+// Per-look T3 colors that replace the ones build.mjs works out from the look's palette.
+export const T3_COLORS = {
+  // The sidebar's titles in a pale tint of the phosphor green, its secondary lines dimmer, and
+  // faint green rows for the open chat, a selected one and the pointer.
+  'wasteland-terminal': {
+    sidebarRowActive: '#0f2b1a',
+    sidebarRowSelected: '#0c2215',
+    sidebarRowHover: '#0a1910',
+    sidebarForeground: '#a6f5c6',
+    sidebarMutedForeground: '#5f9c76',
+    placeholder: '#4f8f66',
+  },
+}
+
+// Looks shown in T3 with no scene, by request: colors and EXTRA_CSS only, a plain chat area.
+export const PLAIN = new Set(['wasteland-terminal'])
+
 // Looks whose T3 scene is shown still, by request. T3 paints the scene as an SVG background
 // image, and the GPU redraws an animated one every frame, which drains power. A page CSS rule
 // can't reach inside a background image, so the pause goes into the SVG's own <style>.
@@ -68,7 +103,8 @@ export function backdropCss(look, scene, canvas) {
     `[data-workspace-area="conversation"]::before{content:"";position:absolute;inset:0 auto 0 50%;width:min(100%,calc(var(--chat-content-max-width,46rem) + ${PANEL_PAD} + 2 * ${PANEL_FADE}));transform:translateX(-50%);z-index:-1;pointer-events:none;background:${panel};backdrop-filter:blur(${PANEL_BLUR[look.id] ?? 6}px);-webkit-backdrop-filter:blur(${PANEL_BLUR[look.id] ?? 6}px);mask-image:${fade};-webkit-mask-image:${fade}}`,
     // The chat scroller paints the canvas over the area; let the scene show through it.
     `.messages-timeline-scroll{background:transparent !important}`,
-  ].join('\n')
+    EXTRA_CSS[look.id],
+  ].filter(Boolean).join('\n')
 }
 
 let hooked = false
