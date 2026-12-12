@@ -210,14 +210,15 @@ function hills(): string {
   return px(far.svg()) + `<rect y="${112 * PX}" width="${W}" height="${44 * PX}" fill="url(#g-mist)"/>` + px(near.svg() + pines + town.svg() + lit.svg())
 }
 
-// The snow along the bottom, right across.
+// The snow along the bottom, right across. It runs 60 rows past the frame's foot, out of sight
+// until a wide window lifts it (see spots), so its lower edge never comes into view.
 function foreground(): string {
   const a = new Art()
 
   for (let x = 0; x < GW; x++) {
     const top = 181 + Math.round(Math.sin(x * 0.045) * 2 + Math.sin(x * 0.13))
 
-    a.rect(x, top + 2, 1, 200 - top, 'url(#snow)')
+    a.rect(x, top + 2, 1, 260 - top, 'url(#snow)')
     a.set(x, top, '#b8bcdc')
     a.set(x, top + 1, '#9ca2c8')
   }
@@ -799,8 +800,12 @@ function sleigh(): string {
 // be; the cabin and the snowman at the left, the moon over them. Holly hangs into the top-left
 // corner, the strand of bulbs along the top right. The sky, the hills, the village and the snow
 // span the width, calm under the veil. Phones have no sidebar, so all of it draws in and shrinks.
+// On a window wider than 16:10 the frame is cropped top and bottom, so the snow on the ground
+// rises with the visible bottom, keeping a strip of it under the cabin and the tree instead of
+// leaving them on drifts floating over the hills; the hills rise half as far, so the sky still
+// shows above them. Bands run out to 32:9 monitors (wide), so nothing is cut there.
 
-type Spots = Record<'tree' | 'cabin' | 'moon' | 'holly' | 'strand' | 'sleigh', Spot>
+type Spots = Record<'tree' | 'cabin' | 'moon' | 'holly' | 'strand' | 'sleigh' | 'hills' | 'ground', Spot>
 
 function spots(a: number, tallestA: number): Spots {
   const { v, left, right } = visible(a)
@@ -809,6 +814,8 @@ function spots(a: number, tallestA: number): Spots {
   const bottom = top + shown
   const phone = a < 0.8
   const s = phone ? 0.5 : Math.min(1, shown / H, Math.max(0.6, 0.45 + (v / W) * 0.55))
+  // The snow's top edge sits at y 905; keep 95 units of it in view, scaled to the shown height.
+  const lift = Math.min(0, bottom - 95 * (shown / H) - 905)
 
   return {
     tree: [right - v * (phone ? 0.24 : 0.13), bottom - 70 * s, s],
@@ -817,10 +824,12 @@ function spots(a: number, tallestA: number): Spots {
     holly: [left, top, s],
     strand: [right, top, s],
     sleigh: [right + 40, top + 320 * s, s],
+    hills: [0, lift / 2, 1],
+    ground: [0, lift, 1],
   }
 }
 
-const { css: LAYOUT, placed } = layout(spots)
+const { css: LAYOUT, placed } = layout(spots, { wide: true })
 
 const SCENE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges">
 <defs>
@@ -882,9 +891,9 @@ ${skyBands(SKY)}
 ${stars()}
 ${placed('moon', moon())}
 ${placed('sleigh', sleigh())}
-${hills()}
+${placed('hills', hills())}
 ${snowfall('sf', 11, 90, false)}
-${foreground()}
+${placed('ground', foreground())}
 ${placed('cabin', cabin())}
 ${placed('tree', tree())}
 ${snowfall('sn', 23, 60, true)}

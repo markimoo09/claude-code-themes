@@ -237,21 +237,31 @@ export const SCRIM = `<g class="at-scrim"><rect width="${W}" height="${H}" fill=
 // Widest first; each later band is narrower and wins where it applies.
 const BANDS = [2.2, 2.0, 1.8, 1.6, 1.4, 1.2, 1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4]
 
+// Bands for ultra-wide windows too (21:9 and 32:9 monitors), for a look whose landmarks must stay
+// whole there: pass { wide: true } to layout. Shapes wider than 2.2 otherwise all take the 2.2–2.6
+// band's places, which crop the top and bottom of anything past 2.6.
+const WIDE_BANDS = [3.6, 2.6, ...BANDS]
+
 // The CSS that places every spot (and the veil) per band, and `placed`, which wraps a sprite
 // in its group, with its 16:10 place also written on the element for a renderer that reads no
-// CSS (the preview image).
-export function layout<K extends string>(spots: (a: number, tallestA: number) => Spots<K>): {
+// CSS (the preview image). The widest band's places fit shapes up to 2.6 across, or 4.4 with wide.
+export function layout<K extends string>(
+  spots: (a: number, tallestA: number) => Spots<K>,
+  { wide = false }: { wide?: boolean } = {},
+): {
   css: string
   placed: (k: K, inner: string) => string
 } {
   const rules = (p: Spots<K>): string => (Object.keys(p) as K[]).map(k => `.at-${k} { ${css(p[k])} }`).join(' ')
   const home = spots(1.6, 1.6)
+  const bands = wide ? WIDE_BANDS : BANDS
+  const widest = bands[0] ?? 2.2
 
   return {
     css: [
-      `  ${rules(spots(BANDS[0] ?? 2.2, 2.6))} ${scrimRule(BANDS[0] ?? 2.2)}`,
-      ...BANDS.map((high, i) => {
-        const low = BANDS[i + 1] ?? 0.3
+      `  ${rules(spots(widest, wide ? 4.4 : 2.6))} ${scrimRule(widest)}`,
+      ...bands.map((high, i) => {
+        const low = bands[i + 1] ?? 0.3
 
         return `  @media (max-aspect-ratio: ${Math.round(high * 100)}/100) { ${rules(spots(low, high))} ${scrimRule(low)} }`
       }),

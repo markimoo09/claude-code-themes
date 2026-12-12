@@ -7,6 +7,10 @@
 //   rules that apply there are written onto the groups and the @media bands dropped. Then the
 //   tree, the cabin, the moon and the corners move out from behind T3's centred chat column
 //   (see T3_SPOTS).
+// - The scene then fills the chat area at any shape instead of being cropped to 16:10 (see
+//   ANCHORS): the land and sky fill it, cropped at the sides or the top, and each landmark is
+//   pinned to its own edge or corner, sized to fit, so the moon, the star and the cabin stay
+//   whole on a wide monitor and on a narrow window alike.
 // - Every pixel-art path (rectangles written "Mx yhWvHh-Wz") is re-encoded with relative moves:
 //   one-row runs become 1-unit strokes along the row, rows of evenly spaced single pixels become
 //   dashed strokes, taller runs stay filled rectangles.
@@ -74,24 +78,46 @@ const elements = n => n.kids.filter(k => typeof k !== 'string' || k.trim() !== '
 
 // ---------- layout: resolve the per-aspect CSS to 16:10, then clear T3's chat column ----------
 
-// T3 centres the chat in a frosted column over about x 392–1208 of the scene, with the composer
-// at the bottom. The subjects move into the margins either side (x 200–392 and 1208–1400 stay in
-// view with the sidebar open; 90–392 and 1208–1510 at full width); the sky, the hills, the
-// village, the snow on the ground and the falling snow still span the whole width. [x, y, scale]
-// in scene units, per placed group. The sidebar view trims the outer parts.
+// T3 centres the chat in a frosted column, with the composer at the bottom. The subjects sit in
+// the margins either side; the sky, the hills, the village, the snow on the ground and the falling
+// snow span the whole width. [x, y, scale] in scene units, per placed group, inside the 1600×1000
+// frame its anchor pins to an edge of the chat area (see ANCHORS).
 const T3_SPOTS = {
-  // Right: the tree, its star near the top, its lowest boughs and the presents reaching the
-  // panel's faded edge.
-  tree: [1405, 935, 1],
-  // Left: the cabin, cropped at the window's edge, the snowman in front at the panel's faded
-  // edge; the moon above them. The sleigh starts off the right edge and flies left across it.
-  cabin: [-50, 1000, 0.86],
+  // Right: the tree, its star near the top, its boughs and presents clear of the right edge.
+  tree: [1385, 935, 0.92],
+  // Left: the cabin, its left wall clear of the edge, the snowman in front of it; the moon
+  // above them. The sleigh starts off the right edge and flies left across the tree.
+  cabin: [-45, 1000, 0.82],
   moon: [270, 200, 1],
   sleigh: [1660, 330, 1],
   // The corners: holly at the top left, the strand of bulbs along the top right.
   holly: [-20, -16, 1.15],
   strand: [1600, 0, 1],
 }
+
+// How each layer is fitted to the chat area, whatever its shape. T3 paints the scene as a
+// background, and it has no viewBox of its own, so it is drawn at the chat area's own size; each
+// layer is a nested 1600×1000 <svg> with its own preserveAspectRatio:
+// - the land and sky fill the area, cropped at the sides (narrow) or the top (wide), kept on the
+//   bottom so the snow on the ground stays in view under the cabin and the tree;
+// - each landmark is pinned to its edge or corner and scaled to fit the area whole (meet): on a
+//   wide monitor it takes the area's height, on a narrow window its width;
+// - the veil stretches over the whole area.
+// The moon, the sleigh and the corner pieces are drawn after the land (FRONT, just before the
+// cabin): on an ultra-wide area the land is scaled up to fill the width and rises higher, and the
+// moon must stay in front of its far hills; elsewhere they only overlap the sky, so nothing else
+// changes but the far falling snow passing behind them. Groups with the same anchor share one <svg>.
+const BACKDROP = 'xMidYMax slice'
+const ANCHORS = {
+  moon: 'xMinYMin',
+  holly: 'xMinYMin',
+  sleigh: 'xMaxYMin',
+  strand: 'xMaxYMin',
+  cabin: 'xMinYMax',
+  tree: 'xMaxYMax',
+  scrim: 'none',
+}
+const FRONT = ['moon', 'holly', 'sleigh', 'strand']
 
 // Groups T3 leaves out.
 const DROP = []
@@ -252,7 +278,6 @@ function repath(svg) {
   need(count > 50, 'pixel-art paths (M x y h w v h h-w z rectangles)')
 }
 
-// The laser beams: each <line> pair (a wide faint one, a thin bright one) becomes part of one
 // ---------- fold the art-pixel scale ----------
 
 const isPx = k => typeof k !== 'string' && k.tag === 'g' && attr(k, 'transform') === `scale(${PX})`
@@ -286,6 +311,37 @@ function foldScale(svg) {
   }
   top.kids = kids
   need(folded > 3, 'placed sprites drawn in scale(5) art pixels')
+}
+
+// ---------- fit each layer to the chat area ----------
+
+const placedName = k => (typeof k !== 'string' && k.tag === 'g' ? /(?:^| )at-([\w-]+)/.exec(attr(k, 'class') ?? '')?.[1] : undefined)
+
+function fitLayers(svg) {
+  const top = need(svg.kids.find(k => k.tag === 'svg'), 'an <svg> element')
+  // No viewBox and a 100% size: the image has no shape of its own, so it is drawn at the chat
+  // area's size, and the nested <svg> layers fit themselves to it.
+  setAttr(top, 'viewBox', undefined)
+  setAttr(top, 'preserveAspectRatio', undefined)
+  setAttr(top, 'width', '100%')
+  setAttr(top, 'height', '100%')
+  const head = top.kids.filter(k => k.tag === 'defs' || k.tag === 'style')
+  let body = top.kids.filter(k => !head.includes(k))
+  const front = FRONT.map(name => need(body.find(k => placedName(k) === name), `a <g class="at-${name}"> group`))
+  body = body.filter(k => !front.includes(k))
+  const at = body.findIndex(k => placedName(k) === 'cabin')
+  need(at !== -1, 'a <g class="at-cabin"> group')
+  body.splice(at, 0, ...front)
+  const named = new Set(body.map(placedName).filter(Boolean))
+  for (const name of Object.keys(ANCHORS)) need(named.has(name), `a <g class="at-${name}"> group to pin`)
+  const layers = []
+  for (const k of body) {
+    const fit = ANCHORS[placedName(k)] ?? BACKDROP
+    const last = layers[layers.length - 1]
+    if (last && last.fit === fit) last.node.kids.push(k)
+    else layers.push({ fit, node: { tag: 'svg', attrs: [['viewBox', `0 0 1600 1000`], ['preserveAspectRatio', fit]], kids: [k] } })
+  }
+  top.kids = [...head, ...layers.map(l => l.node)]
 }
 
 // ---------- names ----------
@@ -352,6 +408,7 @@ export default function christmasEveT3(source) {
   placeForT3(svg)
   repath(svg)
   foldScale(svg)
+  fitLayers(svg)
   rename(svg, style)
   tidyCss(style)
   return serialize(svg)
