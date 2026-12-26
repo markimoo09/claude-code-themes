@@ -13,7 +13,7 @@
 // to it and new windows start with it. Each switch rebuilds the theme files first, so color
 // edits in hooks/looks show up on the next switch.
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -32,6 +32,17 @@ function t3Bin() {
   return existsSync(local) ? local : 't3'
 }
 
+const t3Home = () => process.env.T3CODE_HOME?.trim() || join(homedir(), '.t3')
+
+/** `t3 theme set` publishes the JSON alone, so put a T3-only theme's picture beside it first. */
+function installBackground(id) {
+  const image = join(here, 't3-only', `${id}.jpg`)
+  if (!existsSync(image)) return
+  const published = join(t3Home(), 'userdata', 'themes')
+  mkdirSync(published, { recursive: true })
+  copyFileSync(image, join(published, `${id}.jpg`))
+}
+
 function build() {
   execFileSync(process.execPath, [join(here, 'build.mjs')], { stdio: 'ignore' })
 }
@@ -42,9 +53,8 @@ function index() {
 
 /** The environment theme T3 has set, or undefined. */
 function environmentTheme() {
-  const base = process.env.T3CODE_HOME?.trim() || join(homedir(), '.t3')
   try {
-    const settings = JSON.parse(readFileSync(join(base, 'userdata', 'settings.json'), 'utf8'))
+    const settings = JSON.parse(readFileSync(join(t3Home(), 'userdata', 'settings.json'), 'utf8'))
     return typeof settings.defaultTheme === 'string' && settings.defaultTheme !== '' ? settings.defaultTheme : undefined
   } catch {
     return undefined
@@ -78,6 +88,7 @@ function apply(looks, id) {
       return `Theme off: T3’s own theme is back.\nt3-appearance: ${OFF_APPEARANCE}`
     }
     const look = looks.find(l => l.id === id)
+    installBackground(id)
     execFileSync(t3, ['theme', 'set', '--id', id, join(themesDir, `${id}.json`)], { stdio: 'pipe' })
     return `Theme: ${look.label}${look.backdrop ? '' : ' (colors only for now: its scene is too big for a T3 theme)'}.\nt3-appearance: ${look.appearance}`
   } catch (error) {

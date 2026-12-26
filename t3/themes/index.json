@@ -63,6 +63,13 @@
       "description": "A plain green wrist-computer screen: a supply list, a radio with its wave, HP and AP bars, scanlines",
       "appearance": "dark",
       "backdrop": false
+    },
+    {
+      "id": "zen",
+      "label": "Zen",
+      "description": "Near-black with deep blue water and pale mist, one still picture behind the whole window",
+      "appearance": "dark",
+      "backdrop": true
     }
   ]
 }

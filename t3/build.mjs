@@ -6,7 +6,7 @@
 // Reads the same LOOKS list /custom-theme uses, so a new look only needs to be added there.
 // T3 caps theme CSS at 50,000 characters, so a scene too big for that needs a lighter T3
 // version in t3/scenes/<id>.mjs (see lib.mjs); until it has one, its theme is colors only.
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { CSS_LIMIT, EXTRA_CSS, PLAIN, SCENE_BUDGET, T3_COLORS, T3_DIR, backdropCss, loadLooks, t3SceneOf } from './lib.mjs'
@@ -162,6 +162,16 @@ for (const look of LOOKS) {
   }
   writeFileSync(join(out, `${look.id}.json`), `${JSON.stringify(theme, null, 2)}\n`)
   order.push({ id: look.id, label: look.label, description: look.description, appearance: theme.appearance, backdrop: theme.css !== undefined })
+}
+// Themes made for T3 alone, with no Claude look behind them: t3/t3-only/<id>.json, listed after
+// the looks. An optional <id>.jpg beside it is the theme's background; the switcher installs it.
+const only = join(here, 't3-only')
+for (const file of readdirSync(only).filter(f => f.endsWith('.json')).sort()) {
+  const { description, ...theme } = JSON.parse(readFileSync(join(only, file), 'utf8'))
+  const id = file.slice(0, -'.json'.length)
+  if (order.some(l => l.id === id)) throw new Error(`t3-only/${file}: a look already has the id "${id}"`)
+  writeFileSync(join(out, file), `${JSON.stringify(theme, null, 2)}\n`)
+  order.push({ id, label: theme.name, description, appearance: theme.appearance, backdrop: true })
 }
 // The switcher reads this for list order, numbering, appearance and the default.
 writeFileSync(join(out, 'index.json'), `${JSON.stringify({ default: DEFAULT_LOOK, looks: order }, null, 2)}\n`)

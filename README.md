@@ -77,10 +77,17 @@ Keep each scene SVG under 131,072 characters. For low CPU use, avoid blur filter
 - `node t3/build.mjs` writes `t3/themes/<id>.json` from `LOOKS`.
 - T3 caps a theme's CSS at 50,000 characters and centers the chat in a column, so each scene has a T3 version in `t3/scenes/<id>.mjs`. It takes the original scene's SVG, makes it smaller, and moves the main subjects into the margins beside the column. Christmas eve's T3 scene also fills the chat area at any shape instead of being cropped to 16:10: the land and sky fill it, and each landmark is pinned to its edge or corner and sized to fit, so nothing is cut off on a big or ultra-wide monitor or a narrow window. A new look with no T3 version gets colors only if its scene is too big. `t3/lib.mjs` describes the layout.
 - Looks in `PLAIN` in `t3/lib.mjs` get no scene in T3, by request: only their colors and extra CSS, on a plain chat area. Wasteland terminal is one.
+- `t3/t3-only/` holds themes made for T3 alone, which the Claude apps do not have: `<id>.json`, with a `description` for the list, and an optional `<id>.jpg` background. The build lists them after the looks, and the switcher installs the picture with the theme. To install one by hand, copy its `.jpg` to `~/.t3/userdata/themes/`, then run `t3 theme set t3/themes/<id>.json`.
 - `node t3/preview.mjs <id>` checks the size and renders stills: the original, the T3 scene, and the T3 layout at full width and with the sidebar open.
 - `node t3/look.mjs [name | number | next | off]` works like `/custom-theme`. It sets the pick as T3's environment theme (`t3 theme set`), so every T3 window switches, and new windows start with it. `off` sets T3 Chat, T3's own theme. Each switch rebuilds the files first.
 - `/t3-theme` (the skill in `~/.claude/skills/t3-theme`) runs it from a chat, and also sets T3's light or dark mode to match the look.
 - `EXTRA_CSS` in `t3/lib.mjs` adds rules for one look beyond its colors: Wasteland terminal uses it for mono type in the whole workspace, a green block cursor where you type, and green text in the message box. `T3_COLORS` there replaces single T3 colors for one look, such as Wasteland terminal's light-green sidebar titles and the faint green row of the open chat. T3's built-in terminal takes the look's colors, so it shows green on black too.
+
+### Zen (T3 Code only)
+
+Dark and still. Near-black with deep blue water and pale mist, one blurred picture behind the whole window, sidebar included. A soft shade behind the chat column keeps text readable.
+
+![Zen, in a mock-up of T3's layout](preview-zen.png)
 
 ## Claude Code terminal
 
